@@ -1,0 +1,17 @@
+# Ignore Git history and settings
+.git
+.gitignore
+
+# Ignore the Python virtual environment
+venv
+
+# Ignore Python cache files
+__pycache__
+*.pyc
+
+# Ignore the local database file
+app.db
+
+# Ignore IDE settings
+.vscode/
+.idea/

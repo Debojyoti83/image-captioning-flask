@@ -1,0 +1,15 @@
+# Python virtual environment
+venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Local database file
+# This is important to keep user data off of GitHub
+app.db
+
+# OS and IDE specific files
+.DS_Store
+.vscode/
+.idea/

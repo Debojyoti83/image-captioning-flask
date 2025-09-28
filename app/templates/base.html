@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Image Processor{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+
+    <nav class="bg-white shadow-md">
+        <div class="container mx-auto px-6 py-3 flex justify-between items-center">
+            <a class="text-xl font-bold text-gray-800" href="{{ url_for('main_bp.index') }}">Image Processor</a>
+            <div>
+                {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('main_bp.logout') }}" class="text-gray-800 hover:text-blue-600 px-3 py-2">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('main_bp.login') }}" class="text-gray-800 hover:text-blue-600 px-3 py-2">Login</a>
+                    <a href="{{ url_for('main_bp.register') }}" class="text-gray-800 hover:text-blue-600 px-3 py-2">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+    
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+    
+</body>
+</html>

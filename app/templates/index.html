@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mx-auto p-4 md:p-8">
+    <header class="text-center mb-8">
+        <h1 class="text-4xl font-bold text-gray-800">Image Captioning & Segmentation</h1>
+        <p class="text-gray-600 mt-2">Upload an image to automatically generate a descriptive caption and identify objects.</p>
+    </header>
+
+    <main class="bg-white rounded-lg shadow-xl p-6 md:p-8 max-w-4xl mx-auto">
+        <div id="upload-area" class="text-center">
+            <div class="border-4 border-dashed border-gray-300 rounded-lg p-8 cursor-pointer hover:border-blue-500 transition-colors" onclick="document.getElementById('image-upload').click()">
+                <input type="file" id="image-upload" class="hidden" accept="image/png, image/jpeg, image/jpg">
+                <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
+                    <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <p class="mt-2 text-sm text-gray-600">
+                    <span class="font-semibold text-blue-600">Click to upload</span> or drag and drop
+                </p>
+                <p class="text-xs text-gray-500 mt-1">PNG, JPG up to 10MB</p>
+            </div>
+        </div>
+        
+        <div id="processing-area" class="hidden text-center py-12">
+            <div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-24 w-24 mx-auto"></div>
+            <h2 class="text-2xl font-semibold text-gray-700 mt-6">Processing Image...</h2>
+            <p class="text-gray-500 mt-2">This may take a moment. The models are warming up!</p>
+        </div>
+
+        <div id="result-area" class="hidden">
+            <div class="grid md:grid-cols-2 gap-8 items-center">
+                <div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">Processed Image</h3>
+                    <img id="result-image" src="" alt="Segmented Image" class="rounded-lg shadow-md w-full">
+                </div>
+                <div class="bg-gray-50 p-6 rounded-lg">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Generated Caption</h3>
+                    <p id="result-caption" class="text-lg text-gray-700 leading-relaxed"></p>
+                </div>
+            </div>
+            <div class="text-center mt-8">
+                <button id="reset-button" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition-colors">
+                    Process Another Image
+                </button>
+            </div>
+        </div>
+
+        <div id="error-area" class="hidden text-center py-12">
+            <div class="mx-auto h-16 w-16 text-red-400">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                </svg>
+            </div>
+            <h2 class="text-2xl font-semibold text-red-700 mt-4">An Error Occurred</h2>
+            <p id="error-message" class="text-gray-500 mt-2"></p>
+            <div class="text-center mt-6">
+                 <button id="error-reset-button" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition-colors">
+                    Try Again
+                </button>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<style>
+    /* Simple spinner animation */
+    .loader {
+        border-top-color: #3498db;
+        -webkit-animation: spinner 1.5s linear infinite;
+        animation: spinner 1.5s linear infinite;
+    }
+    @-webkit-keyframes spinner {
+        0% { -webkit-transform: rotate(0deg); }
+        100% { -webkit-transform: rotate(360deg); }
+    }
+    @keyframes spinner {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+</style>
+<script>
+    const uploadArea = document.getElementById('upload-area');
+    const processingArea = document.getElementById('processing-area');
+    const resultArea = document.getElementById('result-area');
+    const errorArea = document.getElementById('error-area');
+    
+    const imageUpload = document.getElementById('image-upload');
+    const resultImage = document.getElementById('result-image');
+    const resultCaption = document.getElementById('result-caption');
+    const errorMessage = document.getElementById('error-message');
+    
+    const resetButton = document.getElementById('reset-button');
+    const errorResetButton = document.getElementById('error-reset-button');
+
+    // Event listener for file input
+    imageUpload.addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (file) {
+            handleImageUpload(file);
+        }
+    });
+
+    // Event listener for reset buttons
+    resetButton.addEventListener('click', resetUI);
+    errorResetButton.addEventListener('click', resetUI);
+    
+    // Handle Drag and Drop
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.firstElementChild.classList.add('border-blue-500', 'bg-blue-50');
+    });
+    uploadArea.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        uploadArea.firstElementChild.classList.remove('border-blue-500', 'bg-blue-50');
+    });
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.firstElementChild.classList.remove('border-blue-500', 'bg-blue-50');
+        const file = e.dataTransfer.files[0];
+        if (file) {
+            handleImageUpload(file);
+        }
+    });
+
+
+    function handleImageUpload(file) {
+        // Switch to processing view
+        uploadArea.classList.add('hidden');
+        resultArea.classList.add('hidden');
+        errorArea.classList.add('hidden');
+        processingArea.classList.remove('hidden');
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        // Make API call to Flask backend
+        fetch('/predict', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) {
+                // If we get a server error, try to parse it as JSON
+                return response.json().then(err => { throw new Error(err.error || 'Server error') });
+            }
+            return response.json();
+        })
+        .then(data => {
+            displayResults(data);
+        })
+        .catch(error => {
+            displayError(error.message);
+        });
+    }
+
+    function displayResults(data) {
+        resultImage.src = 'data:image/png;base64,' + data.image;
+        resultCaption.textContent = data.caption;
+        
+        // Switch to result view
+        processingArea.classList.add('hidden');
+        resultArea.classList.remove('hidden');
+    }
+
+    function displayError(message) {
+        errorMessage.textContent = 'Failed to process the image. Error: ' + message;
+        
+        // Switch to error view
+        processingArea.classList.add('hidden');
+        errorArea.classList.remove('hidden');
+    }
+
+    function resetUI() {
+        // Reset file input to allow uploading the same file again
+        imageUpload.value = '';
+        
+        // Switch back to upload view
+        resultArea.classList.add('hidden');
+        errorArea.classList.add('hidden');
+        processingArea.classList.add('hidden');
+        uploadArea.classList.remove('hidden');
+    }
+</script>
+{% endblock %}
